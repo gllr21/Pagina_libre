@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WallaCar - Compra y venta de coches</title>
+  <style>
+    :root {
+      --primary: #13C1AC;
+      --primary-dark: #0fa391;
+      --bg: #f5f7f8;
+      --text: #253238;
+      --muted: #607d8b;
+      --white: #ffffff;
+      --danger: #ff4d4f;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background-color: var(--bg); color: var(--text); }
+    header { background: var(--white); border-bottom: 1px solid #e0e6e9; position: sticky; top: 0; z-index: 100; padding: 12px 20px; }
+    .nav-container { max-width: 1200px; margin: 0 auto; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .logo { font-size: 1.5rem; font-weight: 800; color: var(--primary); letter-spacing: -0.5px; cursor: pointer; }
+    .logo span { color: var(--text); }
+    .search-box { flex: 1; min-width: 220px; }
+    .search-box input { width: 100%; padding: 10px 16px; border-radius: 25px; border: 1px solid #cfd8dc; background: #f8fafb; font-size: 0.95rem; outline: none; }
+    .search-box input:focus { border-color: var(--primary); background: var(--white); }
+    .nav-actions { display: flex; gap: 10px; }
+    .btn { padding: 10px 18px; border-radius: 25px; border: none; font-weight: 600; cursor: pointer; font-size: 0.9rem; transition: 0.2s; }
+    .btn-primary { background: var(--primary); color: var(--white); }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-outline { background: var(--white); color: var(--text); border: 1px solid #cfd8dc; }
+    .btn-outline:hover, .btn-outline.active { border-color: var(--primary); color: var(--primary); background: #eefaf8; }
+    .filters { max-width: 1200px; margin: 20px auto 10px; padding: 0 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .filter-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pill { padding: 7px 14px; border-radius: 20px; background: var(--white); border: 1px solid #dce3e6; cursor: pointer; font-size: 0.85rem; color: var(--text); transition: 0.2s; }
+    .pill.active, .pill:hover { background: var(--primary); color: var(--white); border-color: var(--primary); }
+    select { padding: 8px 12px; border-radius: 20px; border: 1px solid #dce3e6; background: var(--white); font-size: 0.85rem; outline: none; cursor: pointer; }
+    .container { max-width: 1200px; margin: 15px auto 50px; padding: 0 20px; }
+    .results-info { font-size: 0.9rem; color: var(--muted); margin-bottom: 15px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
+    .card { background: var(--white); border-radius: 14px; overflow: hidden; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06); transition: transform 0.2s, box-shadow 0.2s; cursor: pointer; display: flex; flex-direction: column; }
+    .card:hover { transform: translateY(-4px); box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1); }
+    .card-img-wrap { position: relative; height: 190px; background: #1e262b; overflow: hidden; }
+    .card-img-wrap img { width: 100%; height: 100%; object-fit: cover; object-position: center; }
+    .fav-btn { position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; border-radius: 50%; border: none; background: rgba(255, 255, 255, 0.92); font-size: 1.1rem; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.18); }
+    .fav-btn.active { color: var(--danger); }
+    .badge { position: absolute; bottom: 10px; left: 10px; background: rgba(37, 50, 56, 0.85); color: var(--white); font-size: 0.75rem; padding: 4px 9px; border-radius: 12px; }
+    .card-body { padding: 14px; flex: 1; display: flex; flex-direction: column; gap: 6px; }
+    .price { font-size: 1.3rem; font-weight: 800; color: var(--text); }
+    .title { font-size: 1rem; font-weight: 600; color: var(--text); }
+    .specs { font-size: 0.85rem; color: var(--muted); }
+    .location { margin-top: auto; padding-top: 8px; font-size: 0.8rem; color: var(--muted); border-top: 1px solid #f0f3f5; }
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); z-index: 200; align-items: center; justify-content: center; padding: 20px; }
+    .modal-overlay.open { display: flex; }
+    .modal { background: var(--white); border-radius: 16px; max-width: 540px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 24px; position: relative; }
+    .close-modal { position: absolute; top: 14px; right: 16px; background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--muted); }
+    .modal img { width: 100%; height: 270px; object-fit: contain; background: #1e262b; border-radius: 10px; margin-bottom: 14px; }
+    .modal h2 { margin-bottom: 6px; }
+    .modal-price { font-size: 1.6rem; font-weight: 800; color: var(--primary); margin-bottom: 12px; }
+    .modal-meta { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .meta-tag { background: #f0f4f6; padding: 5px 10px; border-radius: 8px; font-size: 0.85rem; font-weight: 500; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; }
+    .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 9px 12px; border: 1px solid #cfd8dc; border-radius: 8px; font-size: 0.9rem; }
+    .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); grid-column: 1 / -1; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="nav-container">
+      <div class="logo" onclick="resetFilters()">Walla<span>Car</span></div>
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="Buscar marca, modelo o ciudad (ej. BMW, Ferrari, Madrid)...">
+      </div>
+      <div class="nav-actions">
+        <button class="btn btn-outline" id="favFilterBtn" onclick="toggleFavFilter()">♥ Favoritos (<span id="favCount">0</span>)</button>
+        <button class="btn btn-primary" onclick="openModal('addModal')">+ Subir coche</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="filters">
+    <div class="filter-pills" id="fuelFilters">
+      <button class="pill active" data-fuel="Todos">Todos</button>
+      <button class="pill" data-fuel="Gasolina">Gasolina</button>
+      <button class="pill" data-fuel="Diésel">Diésel</button>
+      <button class="pill" data-fuel="Híbrido">Híbrido</button>
+    </div>
+    <select id="sortSelect" onchange="renderCars()">
+      <option value="catalog">Orden del catálogo</option>
+      <option value="priceAsc">Precio: menor a mayor</option>
+      <option value="priceDesc">Precio: mayor a menor</option>
+      <option value="kmAsc">Menos kilómetros</option>
+      <option value="yearDesc">Más nuevos (año)</option>
+    </select>
+  </section>
+
+  <main class="container">
+    <div class="results-info" id="resultsInfo"></div>
+    <div class="grid" id="carsGrid"></div>
+  </main>
+
+  <div class="modal-overlay" id="detailModal">
+    <div class="modal">
+      <button class="close-modal" onclick="closeModal('detailModal')">&times;</button>
+      <div id="detailContent"></div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="addModal">
+    <div class="modal">
+      <button class="close-modal" onclick="closeModal('addModal')">&times;</button>
+      <h2 style="margin-bottom: 14px;">Publicar un coche</h2>
+      <form id="addCarForm">
+        <div class="form-group">
+          <label>Marca y modelo</label>
+          <input type="text" id="newTitle" required placeholder="Ej: Porsche 911 Carrera S">
+        </div>
+        <div class="form-group">
+          <label>Precio (€)</label>
+          <input type="number" id="newPrice" required min="500" placeholder="Ej: 89000">
+        </div>
+        <div class="form-group">
+          <label>Año</label>
+          <input type="number" id="newYear" required min="1960" max="2026" value="2022">
+        </div>
+        <div class="form-group">
+          <label>Kilómetros</label>
+          <input type="number" id="newKm" required min="0" placeholder="Ej: 25000">
+        </div>
+        <div class="form-group">
+          <label>Motor y potencia</label>
+          <input type="text" id="newEngine" required placeholder="Ej: 3.0 Biturbo · 450 CV">
+        </div>
+        <div class="form-group">
+          <label>Combustible</label>
+          <select id="newFuel">
+            <option value="Gasolina">Gasolina</option>
+            <option value="Diésel">Diésel</option>
+            <option value="Híbrido">Híbrido</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Ciudad</label>
+          <input type="text" id="newCity" required placeholder="Ej: Madrid">
+        </div>
+        <div class="form-group">
+          <label>Archivo de foto en img/ (opcional)</label>
+          <input type="text" id="newImg" placeholder="Ej: coche1.jpg">
+        </div>
+        <div class="form-group">
+          <label>Descripción</label>
+          <textarea id="newDesc" rows="3" required placeholder="Estado del vehículo, revisiones, extras..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Publicar anuncio</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const FALLBACK_IMG = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
+      `<svg xmlns='http://www.w3.org/2000/svg' width='600' height='400' viewBox='0 0 600 400'>
+        <rect width='600' height='400' fill='#dce7eb'/>
+        <text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='#607d8b' font-family='sans-serif' font-size='24'>Foto no disponible</text>
+      </svg>`
+    );
+
+    let cars = [
+      {
+        id: 1,
+        title: "BMW M3 Coupé (E92)",
+        price: 43900,
+        year: 2011,
+        km: 94500,
+        engine: "4.0 V8 atmosférico · 420 CV",
+        fuel: "Gasolina",
+        city: "Madrid",
+        seller: "Carlos M.",
+        img: "img/coche1.jpg",
+        desc: "Último M3 atmosférico con motor V8 de 420 CV y techo de fibra de carbono. Casquillos de biela hechos preventivamente con factura, siempre en garaje."
+      },
+      {
+        id: 2,
+        title: "Mercedes-Benz C 63 AMG Black Series",
+        price: 195000,
+        year: 2012,
+        km: 23800,
+        engine: "6.2 V8 atmosférico · 517 CV",
+        fuel: "Gasolina",
+        city: "Marbella",
+        seller: "Alejandro R.",
+        img: "img/coche2.jpg",
+        desc: "Edición limitada de colección con paquete aerodinámico Track Pack (alerón trasero en carbono y canards delanteros). Estado de concurso."
+      },
+      {
+        id: 3,
+        title: "Volkswagen Golf IV R32",
+        price: 24500,
+        year: 2003,
+        km: 146000,
+        engine: "3.2 VR6 4Motion · 241 CV",
+        fuel: "Gasolina",
+        city: "Bilbao",
+        seller: "Iker A.",
+        img: "img/coche3.jpg",
+        desc: "Clásico moderno muy buscado. Motor VR6 con sonido inconfundible, tracción total 4Motion, techo solar, llantas BBS y suspensión roscada homologada."
+      },
+      {
+        id: 4,
+        title: "Audi RS 3 Sedán (8Y)",
+        price: 65900,
+        year: 2023,
+        km: 27400,
+        engine: "2.5 TFSI 5 cil. quattro · 400 CV",
+        fuel: "Gasolina",
+        city: "Barcelona",
+        seller: "Laura G.",
+        img: "img/coche4.jpg",
+        desc: "Gris Daytona con paquete óptico negro, RS Torque Splitter con modo Drift, faros Matrix LED y escape deportivo RS. Garantía oficial Audi."
+      },
+      {
+        id: 5,
+        title: "Ford Mustang GT 5.0 V8 (S650)",
+        price: 56500,
+        year: 2024,
+        km: 11200,
+        engine: "5.0 V8 Coyote · 446 CV",
+        fuel: "Gasolina",
+        city: "Valencia",
+        seller: "Javier S.",
+        img: "img/coche5.jpg",
+        desc: "Nueva generación S650 en Blanco Oxford con llantas acabado bronce, doble pantalla curva digital, escape con válvulas activas y frenos Brembo."
+      },
+      {
+        id: 6,
+        title: "BMW M3 Coupé (E36)",
+        price: 38500,
+        year: 1997,
+        km: 132000,
+        engine: "3.2 6L atmosférico · 321 CV",
+        fuel: "Gasolina",
+        city: "Zaragoza",
+        seller: "David P.",
+        img: "img/coche6.jpg",
+        desc: "Unidad 321 CV de 6 velocidades en color rojo Hellrot con alerón Motorsport y llantas M Double Spoke. Interior en cuero negro muy bien conservado."
+      },
+      {
+        id: 7,
+        title: "Audi Q8 50 TDI quattro S line",
+        price: 62900,
+        year: 2021,
+        km: 68500,
+        engine: "3.0 V6 TDI Mild-Hybrid · 286 CV",
+        fuel: "Diésel",
+        city: "Madrid",
+        seller: "Marta V.",
+        img: "img/coche7.jpg",
+        desc: "Etiqueta ECO gracias a su sistema Mild-Hybrid. Paquete S line completo, óptica negra, llantas de 22 pulgadas, pinzas rojas y techo panorámico."
+      },
+      {
+        id: 8,
+        title: "Mazda MX-5 Miata (NA)",
+        price: 14900,
+        year: 1991,
+        km: 118400,
+        engine: "1.6 16v atmosférico · 115 CV",
+        fuel: "Gasolina",
+        city: "Málaga",
+        seller: "Elena C.",
+        img: "img/coche8.jpg",
+        desc: "Icónico roadster primera generación con faros escamoteables en British Racing Green. Capota de lona nueva, sin óxidos y totalmente original."
+      },
+      {
+        id: 9,
+        title: "Audi R8 V10 Performance quattro",
+        price: 179000,
+        year: 2022,
+        km: 16900,
+        engine: "5.2 V10 FSI atmosférico · 620 CV",
+        fuel: "Gasolina",
+        city: "Barcelona",
+        seller: "Sergio L.",
+        img: "img/coche9.jpg",
+        desc: "Acabado negro mate con kit aerodinámico en fibra de carbono, frenos carbocerámicos con pinzas amarillas y motor V10 atmosférico."
+      },
+      {
+        id: 10,
+        title: "Ferrari F40",
+        price: 2450000,
+        year: 1990,
+        km: 14200,
+        engine: "2.9 V8 Biturbo · 478 CV",
+        fuel: "Gasolina",
+        city: "Madrid",
+        seller: "Colección Privada",
+        img: "img/coche10.jpg",
+        desc: "El último Ferrari aprobado en vida por Enzo Ferrari. Carrocería de kevlar y fibra de carbono, cambio manual en rejilla abierta y certificación Ferrari Classiche."
+      },
+      {
+        id: 11,
+        title: "Lamborghini Revuelto V12 HPEV",
+        price: 585000,
+        year: 2024,
+        km: 3400,
+        engine: "6.5 V12 + 3 motores eléctricos · 1.015 CV",
+        fuel: "Híbrido",
+        city: "Marbella",
+        seller: "Luxury Motors",
+        img: "img/coche11.jpg",
+        desc: "Primer superdeportivo híbrido enchufable V12 de Lamborghini en Arancio Apodis. 0 a 100 km/h en 2,5 s, monocasco de carbono y etiqueta CERO."
+      },
+      {
+        id: 12,
+        title: "Mazzanti Evantra Millecavalli",
+        price: 890000,
+        year: 2018,
+        km: 4800,
+        engine: "7.2 V8 Biturbo artesanal · 1.000 CV",
+        fuel: "Gasolina",
+        city: "Valencia",
+        seller: "GT Exotics",
+        img: "img/coche12.jpg",
+        desc: "Hiperdeportivo italiano fabricado artesanalmente en la Toscana con producción ultra limitada. 1.000 CV para solo 1.300 kg de peso y puesta a punto de circuito."
+      }
+    ];
+
+    let favorites = JSON.parse(localStorage.getItem("wallacar_favs") || "[]");
+    let currentFuel = "Todos";
+    let showOnlyFavs = false;
+
+    function formatPrice(num) { return num.toLocaleString("es-ES") + " €"; }
+    function formatKm(num) { return num.toLocaleString("es-ES") + " km"; }
+
+    function renderCars() {
+      const query = document.getElementById("searchInput").value.toLowerCase().trim();
+      const sort = document.getElementById("sortSelect").value;
+      const grid = document.getElementById("carsGrid");
+
+      let filtered = cars.filter(car => {
+        const matchesText =
+          car.title.toLowerCase().includes(query) ||
+          car.city.toLowerCase().includes(query) ||
+          car.engine.toLowerCase().includes(query) ||
+          car.desc.toLowerCase().includes(query);
+        const matchesFuel = currentFuel === "Todos" || car.fuel === currentFuel;
+        const matchesFav = !showOnlyFavs || favorites.includes(car.id);
+        return matchesText && matchesFuel && matchesFav;
+      });
+
+      if (sort === "catalog") filtered.sort((a, b) => a.id - b.id);
+      if (sort === "priceAsc") filtered.sort((a, b) => a.price - b.price);
+      if (sort === "priceDesc") filtered.sort((a, b) => b.price - a.price);
+      if (sort === "kmAsc") filtered.sort((a, b) => a.km - b.km);
+      if (sort === "yearDesc") filtered.sort((a, b) => b.year - a.year);
+
+      document.getElementById("favCount").textContent = favorites.length;
+      document.getElementById("resultsInfo").textContent = `Mostrando ${filtered.length} coche${filtered.length === 1 ? "" : "s"}`;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="empty-state"><h3>No se encontraron coches</h3><p>Prueba a cambiar los filtros o la búsqueda.</p></div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(car => {
+        const isFav = favorites.includes(car.id);
+        return `
+          <article class="card" onclick="openDetail(${car.id})">
+            <div class="card-img-wrap">
+              <img src="${car.img}" alt="${car.title}" onerror="this.src='${FALLBACK_IMG}'">
+              <span class="badge">${car.fuel}</span>
+              <button class="fav-btn ${isFav ? "active" : ""}" onclick="toggleFav(event, ${car.id})" title="Guardar en favoritos">${isFav ? "♥" : "♡"}</button>
+            </div>
+            <div class="card-body">
+              <div class="price">${formatPrice(car.price)}</div>
+              <div class="title">${car.title}</div>
+              <div class="specs">${car.year} · ${formatKm(car.km)}</div>
+              <div class="location">📍 ${car.city}</div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function toggleFav(e, id) {
+      e.stopPropagation();
+      favorites = favorites.includes(id) ? favorites.filter(f => f !== id) : [...favorites, id];
+      localStorage.setItem("wallacar_favs", JSON.stringify(favorites));
+      renderCars();
+    }
+
+    function toggleFavFilter() {
+      showOnlyFavs = !showOnlyFavs;
+      document.getElementById("favFilterBtn").classList.toggle("active", showOnlyFavs);
+      renderCars();
+    }
+
+    function resetFilters() {
+      document.getElementById("searchInput").value = "";
+      document.getElementById("sortSelect").value = "catalog";
+      currentFuel = "Todos";
+      showOnlyFavs = false;
+      document.getElementById("favFilterBtn").classList.remove("active");
+      document.querySelectorAll(".pill").forEach(p => p.classList.toggle("active", p.dataset.fuel === "Todos"));
+      renderCars();
+    }
+
+    function openDetail(id) {
+      const car = cars.find(c => c.id === id);
+      if (!car) return;
+      document.getElementById("detailContent").innerHTML = `
+        <img src="${car.img}" alt="${car.title}" onerror="this.src='${FALLBACK_IMG}'">
+        <div class="modal-price">${formatPrice(car.price)}</div>
+        <h2>${car.title}</h2>
+        <div class="modal-meta">
+          <span class="meta-tag">📅 ${car.year}</span>
+          <span class="meta-tag">🛣️ ${formatKm(car.km)}</span>
+          <span class="meta-tag">⚙️ ${car.engine}</span>
+          <span class="meta-tag">⛽ ${car.fuel}</span>
+          <span class="meta-tag">📍 ${car.city}</span>
+        </div>
+        <p style="line-height: 1.5; margin-bottom: 18px; color: #455a64;">${car.desc}</p>
+        <p style="font-size: 0.85rem; color: #607d8b; margin-bottom: 14px;">Vendedor: <strong>${car.seller}</strong></p>
+        <button class="btn btn-primary" style="width: 100%;" onclick="contactSeller('${car.seller}', '${car.title}')">💬 Chat con el vendedor</button>
+      `;
+      openModal("detailModal");
+    }
+
+    function contactSeller(seller, title) {
+      alert(`Mensaje enviado a ${seller} por "${title}". ¡Te responderá pronto!`);
+      closeModal("detailModal");
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    document.getElementById("searchInput").addEventListener("input", renderCars);
+    document.getElementById("fuelFilters").addEventListener("click", (e) => {
+      if (!e.target.classList.contains("pill")) return;
+      document.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
+      e.target.classList.add("active");
+      currentFuel = e.target.dataset.fuel;
+      renderCars();
+    });
+
+    document.querySelectorAll(".modal-overlay").forEach(overlay => {
+      overlay.addEventListener("click", (e) => { if (e.target === overlay) overlay.classList.remove("open"); });
+    });
+
+    document.getElementById("addCarForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const rawImg = document.getElementById("newImg").value.trim();
+      const imgPath = rawImg ? (rawImg.startsWith("http") || rawImg.startsWith("img/") ? rawImg : "img/" + rawImg) : "img/coche1.jpg";
+      cars.unshift({
+        id: 0,
+        title: document.getElementById("newTitle").value.trim(),
+        price: Number(document.getElementById("newPrice").value),
+        year: Number(document.getElementById("newYear").value),
+        km: Number(document.getElementById("newKm").value),
+        engine: document.getElementById("newEngine").value.trim(),
+        fuel: document.getElementById("newFuel").value,
+        city: document.getElementById("newCity").value.trim(),
+        seller: "Tú (Nuevo anuncio)",
+        img: imgPath,
+        desc: document.getElementById("newDesc").value.trim()
+      });
+      e.target.reset();
+      closeModal("addModal");
+      renderCars();
+    });
+
+    renderCars();
+  </script>
+</body>
+</html>
